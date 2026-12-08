@@ -8,7 +8,6 @@
 
 // include/ 配下の各手法のヘッダーをインクルード
 #include "common.hpp"
-#include "rope_tq.hpp"
 #include "turbo_quant.hpp"
 #include "rotor_quant.hpp"
 #include "ultra_quant.hpp"
@@ -61,7 +60,6 @@ int main() {
     kvq::RotorQuant rotor_q(HEAD_DIM, NUM_BITS);
     kvq::UltraQuant ultra_q(HEAD_DIM);
     kvq::LatticeQuant lattice_q(HEAD_DIM, NUM_BITS);
-    kvq::RoPEAwareTurboQuant rope_tq(HEAD_DIM, 10000.0f);
 
     // 結果格納用テーブル
     std::cout << std::left 
@@ -72,40 +70,47 @@ int main() {
               << std::setw(15) << "MAE" << "\n";
     std::cout << "------------------------------------------------------------------------\n";
 
-    // ベンチマーク計測用ラムダ式
+    // Benchmark each phase independently. Encoded payloads and scales are
+    // retained so the decode timer never includes compression work.
     auto run_bench = [&](const std::string& name, auto compress_fn, auto decompress_fn) {
         float total_cos_sim = 0.0f;
         float total_mae = 0.0f;
+        float type_probe_scale = 0.0f;
+        using Compressed = decltype(compress_fn(dataset.front(), type_probe_scale));
 
-        // Encode 時間計測
-        auto start_enc = std::chrono::high_resolution_clock::now();
+        std::vector<Compressed> compressed_dataset(NUM_VECTORS);
+        std::vector<float> scales(NUM_VECTORS, 1.0f);
         std::vector<std::vector<float>> decompressed_dataset(NUM_VECTORS);
 
-        for (size_t i = 0; i < NUM_VECTORS; ++i) {
-            float scale = 0.0f;
-            auto compressed = compress_fn(dataset[i], scale);
-        }
-        auto end_enc = std::chrono::high_resolution_clock::now();
+        // Warm up both paths outside the measured intervals.
+        float warmup_scale = 0.0f;
+        const auto warmup_payload = compress_fn(dataset.front(), warmup_scale);
+        (void)decompress_fn(warmup_payload, warmup_scale);
 
-        // 精度と Decode 時間の計測
-        auto start_dec = std::chrono::high_resolution_clock::now();
+        const auto start_enc = std::chrono::steady_clock::now();
         for (size_t i = 0; i < NUM_VECTORS; ++i) {
-            float scale = 0.0f;
-            auto compressed = compress_fn(dataset[i], scale);
-            decompressed_dataset[i] = decompress_fn(compressed, scale);
+            compressed_dataset[i] = compress_fn(dataset[i], scales[i]);
         }
-        auto end_dec = std::chrono::high_resolution_clock::now();
+        const auto end_enc = std::chrono::steady_clock::now();
 
-        // 精度指標の平均値を算出
+        const auto start_dec = std::chrono::steady_clock::now();
+        for (size_t i = 0; i < NUM_VECTORS; ++i) {
+            decompressed_dataset[i] = decompress_fn(compressed_dataset[i], scales[i]);
+        }
+        const auto end_dec = std::chrono::steady_clock::now();
+
+        // Accuracy metrics are deliberately outside both timing windows.
         for (size_t i = 0; i < NUM_VECTORS; ++i) {
             total_cos_sim += compute_cosine_similarity(dataset[i], decompressed_dataset[i]);
             total_mae += compute_mae(dataset[i], decompressed_dataset[i]);
         }
 
-        double enc_time_ms = std::chrono::duration<double, std::milli>(end_enc - start_enc).count();
-        double dec_time_ms = std::chrono::duration<double, std::milli>(end_dec - start_dec).count();
+        const double enc_time_ms =
+            std::chrono::duration<double, std::milli>(end_enc - start_enc).count();
+        const double dec_time_ms =
+            std::chrono::duration<double, std::milli>(end_dec - start_dec).count();
 
-        std::cout << std::left 
+        std::cout << std::left
                   << std::setw(20) << name
                   << std::setw(15) << std::fixed << std::setprecision(2) << enc_time_ms
                   << std::setw(15) << std::fixed << std::setprecision(2) << dec_time_ms
@@ -139,14 +144,9 @@ int main() {
         [&](const auto& q, float s) { return lattice_q.decompress(q, s); }
     );
 
-    // RoPE-Aware TurboQuant
-    run_bench("RoPE-TurboQuant",
-        [&](const std::vector<float>& v, float& s) { return rope_tq.compress(v, 0, s); },
-        [&](const auto& q, float s) { return rope_tq.decompress(q, 0, s); }
-    );
+    // RoPE-Aware TurboQuant remains excluded until its implementation and round-trip tests exist.
 
     std::cout << "------------------------------------------------------------------------\n";
     std::cout << "Benchmark successfully finished!\n";
-
     return 0;
 }
