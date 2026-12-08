@@ -1,0 +1,27 @@
+name: C++ benchmark build
+
+on:
+  push:
+    paths:
+      - "CMakeLists.txt"
+      - "cMakeLists.txt"
+      - "core_cpp/**"
+      - ".github/workflows/cpp-benchmark.yml"
+  pull_request:
+    paths:
+      - "CMakeLists.txt"
+      - "cMakeLists.txt"
+      - "core_cpp/**"
+      - ".github/workflows/cpp-benchmark.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --parallel 2
+      - name: Run benchmark smoke test
+        run: ./build/bench_kv
