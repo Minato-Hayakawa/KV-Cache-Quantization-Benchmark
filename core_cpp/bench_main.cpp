@@ -144,4 +144,9 @@ int main() {
         [&](const auto& q, float s) { return lattice_q.decompress(q, s); }
     );
 
-    // RoPE-Aware TurboQuant remains excluded until its implementation and round-trip tests exist.\n\n    std::cout << "------------------------------------------------------------------------\\n";\n    std::cout << "Benchmark successfully finished!\\n";\n    return 0;\n}
+    // RoPE-Aware TurboQuant remains excluded until its implementation and round-trip tests exist.
+
+    std::cout << "------------------------------------------------------------------------\n";
+    std::cout << "Benchmark successfully finished!\n";
+    return 0;
+}
