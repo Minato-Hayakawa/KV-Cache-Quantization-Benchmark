@@ -60,7 +60,6 @@ int main() {
     kvq::RotorQuant rotor_q(HEAD_DIM, NUM_BITS);
     kvq::UltraQuant ultra_q(HEAD_DIM);
     kvq::LatticeQuant lattice_q(HEAD_DIM, NUM_BITS);
-    kvq::RoPEAwareTurboQuant rope_tq(HEAD_DIM, 10000.0f);
 
     // 結果格納用テーブル
     std::cout << std::left 
@@ -116,7 +115,7 @@ int main() {
                   << std::setw(15) << std::fixed << std::setprecision(2) << enc_time_ms
                   << std::setw(15) << std::fixed << std::setprecision(2) << dec_time_ms
                   << std::setw(15) << std::fixed << std::setprecision(4) << (total_cos_sim / NUM_VECTORS)
-                  << std::setw(15) << std::fixed << std::setprecision(4) << (total_mae / NUM_VECTORS) << "\\n";
+                  << std::setw(15) << std::fixed << std::setprecision(4) << (total_mae / NUM_VECTORS) << "\n";
     };
 
     // 3. 各アルゴリズムの実行
@@ -145,4 +144,4 @@ int main() {
         [&](const auto& q, float s) { return lattice_q.decompress(q, s); }
     );
 
-    // RoPE-Aware TurboQuant is intentionally omitted: this repository currently\n    // declares the class but does not provide a linked implementation or round-trip tests.}
+    // RoPE-Aware TurboQuant remains excluded until its implementation and round-trip tests exist.\n\n    std::cout << "------------------------------------------------------------------------\\n";\n    std::cout << "Benchmark successfully finished!\\n";\n    return 0;\n}
